@@ -96,7 +96,7 @@ impl History {
             self.visits = History::open(&self.path).visits;
         }
         let v = self.visits.entry(path.to_string()).or_default();
-        v.count += 1;
+        v.count = v.count.saturating_add(1);
         v.last = now();
         let missing =
             |p: &str| std::fs::metadata(p).is_err_and(|e| e.kind() == ErrorKind::NotFound);
