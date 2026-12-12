@@ -173,13 +173,6 @@ pub fn url_reference() -> impl Gen<Value = String> {
         }
     })
     .with_shrink(shrink_string)
-    // Known bug, kept by regressions.rs normalize_url_keeps_a_space_that_a_second_pass_trims:
-    // a space in front of trailing slashes survives normalize_url's trim.
-    // Excluded so it does not hide other idempotence failures.
-    .filter("known bug: space before trailing slash", |s: &String| {
-        let t = s.trim().trim_end_matches('/');
-        t == t.trim_end()
-    })
 }
 
 /// Characters whose case mapping is not one-to-one or depends on context:
@@ -217,22 +210,6 @@ pub fn label_part() -> impl Gen<Value = String> {
 /// The (before, query, after) triple of P3.
 pub fn embedded_query() -> impl Gen<Value = (String, String, String)> {
     (label_part(), label_part(), label_part())
-        // Known bug, kept by regressions.rs substring_match_finds_a_final_sigma:
-        // a word-final Σ lowercases to ς as a string but to σ as a char.
-        // Excluded only where the two lowercasings differ, so it does not
-        // hide other failures of the same assertion.
-        .filter(
-            "known bug: final sigma",
-            |(_, q, _): &(String, String, String)| {
-                q.to_lowercase() == q.chars().flat_map(char::to_lowercase).collect::<String>()
-            },
-        )
-        // Known bug, kept by regressions.rs substring_match_finds_a_dotted_capital_i:
-        // İ is the one char whose lowercase is two chars. Excluded for the
-        // same reason.
-        .filter("known bug: İ", |(_, q, _): &(String, String, String)| {
-            !q.contains('\u{130}')
-        })
 }
 
 /// Unix seconds up to 2100-01-01, as in properties.rs.
@@ -285,15 +262,6 @@ pub fn score_inputs() -> impl Gen<Value = (i64, i64, i64, i64, i64)> {
         (count, extra, last, now, elapsed)
     })
     .with_shrink(move |v, visit| support.shrink(v, visit))
-    // Known bug, kept by regressions.rs visit_score_survives_a_last_near_i64_min:
-    // `now - last` overflows. Excluded only where it would, so it does not
-    // hide a monotonicity failure at the age thresholds.
-    .filter(
-        "known bug: age overflows",
-        |&(_, _, last, now, elapsed): &(i64, i64, i64, i64, i64)| {
-            (now + elapsed).checked_sub(last).is_some() && now.checked_sub(last).is_some()
-        },
-    )
 }
 
 /// Characters JSON has to escape, or that serializers treat specially.
@@ -430,17 +398,4 @@ pub fn bump_inputs() -> impl Gen<Value = (u8, Vec<(u8, i64, i64)>, u8)> {
         (g.int(0u8..=255), entries, g.int(0u8..=7))
     })
     .with_shrink(move |v, visit| support.shrink(v, visit))
-    // Known bug, kept by regressions.rs bump_survives_a_count_of_i64_max:
-    // `count += 1` overflows. Excluded only where the bumped entry's count
-    // (its last write wins) is i64::MAX.
-    .filter(
-        "known bug: count overflows",
-        |(_, entries, target): &(u8, Vec<(u8, i64, i64)>, u8)| {
-            entries
-                .iter()
-                .rev()
-                .find(|e| e.0 == *target)
-                .is_none_or(|e| e.1 != i64::MAX)
-        },
-    )
 }

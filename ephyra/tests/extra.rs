@@ -61,7 +61,8 @@ fn bump_adds_one_visit_and_keeps_the_rest(input: (u8, Vec<(u8, i64, i64)>, u8)) 
         let got = again.visit(&dir(i));
         let old = model.get(&dir(i)).copied().unwrap_or_default();
         if i == target {
-            assert_eq!(got.count, old.count + 1, "bumped r{i}");
+            // bump saturates at i64::MAX instead of overflowing.
+            assert_eq!(got.count, old.count.saturating_add(1), "bumped r{i}");
             assert!(
                 (before..=after).contains(&got.last),
                 "bumped r{i} at {}",
