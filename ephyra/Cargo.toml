@@ -1,0 +1,21 @@
+[package]
+name = "gm-ephyra"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# A workspace of its own: this crate tests gm from outside, so gm's
+# Cargo.toml and Cargo.lock stay as they are.
+[workspace]
+
+[dev-dependencies]
+# coverage: per-property gm coverage in reports (API.md, "Coverage").
+ephyra = { version = "0.0.1", features = ["coverage"] }
+gm = { path = ".." }
+serde_json = "1.0.151"
+
+# STARTUP.md: many bugs show up first as a failed debug_assert! or an
+# overflow, so keep both checks on in release too.
+[profile.release]
+debug-assertions = true
+overflow-checks = true
