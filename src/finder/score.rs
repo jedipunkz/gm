@@ -115,9 +115,12 @@ pub fn substring_match(text: &str, lower_query: &str) -> Option<Vec<usize>> {
     best.map(|(_, pos)| pos)
 }
 
-/// fold is the case folding substring_match compares with.
+/// fold is the case folding substring_match compares with. Final sigma ς
+/// folds into σ: str::to_lowercase picks ς at the end of a word, so a query
+/// ending in Σ lowercases to ς, while the same Σ inside the label, lowered
+/// one char at a time, is σ.
 fn fold(c: char) -> impl Iterator<Item = char> {
-    c.to_lowercase()
+    c.to_lowercase().map(|l| if l == 'ς' { 'σ' } else { l })
 }
 
 /// rank scores one label the filter sorts by: where match_score put the
