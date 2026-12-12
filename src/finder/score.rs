@@ -94,21 +94,30 @@ pub fn substring_match(text: &str, lower_query: &str) -> Option<Vec<usize>> {
         return best.map(|(_, pos)| pos);
     }
 
-    let query: Vec<char> = lower_query.chars().collect();
+    // Both sides are compared lowercased one char at a time, and a char can
+    // lowercase to several (İ is i + U+0307): each lowered char keeps the
+    // offset of the text char it came from.
+    let query: Vec<char> = lower_query.chars().flat_map(fold).collect();
     if query.is_empty() {
         return Some(Vec::new());
     }
-    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let chars: Vec<(usize, char)> = text
+        .char_indices()
+        .flat_map(|(offset, c)| fold(c).map(move |l| (offset, l)))
+        .collect();
     for window in chars.windows(query.len()) {
-        if window
-            .iter()
-            .zip(&query)
-            .all(|((_, candidate), query)| equal_fold(*candidate, *query))
-        {
-            consider(window.iter().map(|&(offset, _)| offset).collect());
+        if window.iter().map(|&(_, c)| c).eq(query.iter().copied()) {
+            let mut pos: Vec<usize> = window.iter().map(|&(offset, _)| offset).collect();
+            pos.dedup();
+            consider(pos);
         }
     }
     best.map(|(_, pos)| pos)
+}
+
+/// fold is the case folding substring_match compares with.
+fn fold(c: char) -> impl Iterator<Item = char> {
+    c.to_lowercase()
 }
 
 /// rank scores one label the filter sorts by: where match_score put the
