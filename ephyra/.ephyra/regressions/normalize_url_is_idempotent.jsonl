@@ -1,0 +1,1 @@
+{"name":"normalize_url_is_idempotent","seed":1654170091236517389,"iteration":1,"debug":"(\"a b@gitlab.com:/foo..bar//-a/?b\\u{85}/\", true)","shrunk":"(\"a?\\u{85}/\", true)","created":1797092537}

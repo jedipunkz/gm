@@ -63,7 +63,13 @@ impl std::fmt::Display for Url {
 ///
 /// With ssh set, https refs are rewritten to ssh://git@...
 pub fn normalize_url(reference: &str, ssh: bool) -> Result<Url> {
-    let mut r = reference.trim().trim_end_matches('/').to_string();
+    // Whitespace and slashes are trimmed together: a space in front of a
+    // trailing slash would otherwise survive into the URL's rest, and the
+    // next normalize_url would trim it, so normalizing twice would differ.
+    let mut r = reference
+        .trim()
+        .trim_end_matches(|c: char| c == '/' || c.is_whitespace())
+        .to_string();
     if r.is_empty() {
         return Err("empty repository reference".into());
     }

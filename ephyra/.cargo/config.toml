@@ -1,0 +1,8 @@
+# In-process coverage for ephyra reports (API.md, "Coverage").
+[build]
+rustflags = ["-C", "instrument-coverage"]
+
+[env]
+LLVM_PROFILE_FILE = { value = "target/profraw/%m_%p.profraw", relative = true }
+EPHYRA_COVERAGE_FILTER = "gm"
+RUST_TEST_THREADS = "1"
