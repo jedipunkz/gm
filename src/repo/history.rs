@@ -23,7 +23,9 @@ impl Visit {
     /// repository visited twice this hour outranks one visited ten times last
     /// month.
     pub fn score(&self, now: i64) -> f64 {
-        let age = now - self.last;
+        // frecency.json may hold any i64 as last; saturate, so an absurd
+        // one scores as old instead of overflowing.
+        let age = now.saturating_sub(self.last);
         let count = self.count as f64;
         match age {
             a if a < 3600 => count * 4.0,
