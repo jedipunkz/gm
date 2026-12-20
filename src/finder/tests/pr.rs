@@ -409,6 +409,58 @@ fn pr_check_out() {
 }
 
 #[test]
+fn pr_check_out_switches_to_a_local_branch() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = TempDir::new();
+    let r = Repo {
+        root: root.path(),
+        rel: "github.com/acme/alpha".into(),
+    };
+    git_repo(&r.path());
+    repo::git_in(&r.path(), &["branch", "feat/login"]).unwrap();
+    let bin = TempDir::new();
+    let gh = bin.join("gh");
+    std::fs::write(&gh, "#!/bin/sh\necho 'gh was asked' >&2\nexit 1\n").unwrap();
+    std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let mut m = new_model(std::slice::from_ref(&r), "");
+    m.backend.gh = gh;
+    m.backend.prs_of = Arc::new(|_| {
+        Ok(vec![pull_request(
+            7,
+            "Add login",
+            "feat/login",
+            false,
+            false,
+            "acme",
+        )])
+    });
+    m.backend.pr_of = Arc::new(|_, n| Ok(pr_in_full(n)));
+    open_pr_list(&mut m);
+    open_pr_panel(&mut m);
+    let cmds = m.update(key("enter"));
+    let msg =
+        answer(cmds).unwrap_or_else(|| panic!("Enter did not start the checkout: {:?}", m.note));
+    let cmds = m.update(msg);
+    assert!(is_quit(&cmds), "{:?}", m.note);
+    assert_eq!(
+        repo::git_in(&r.path(), &["branch", "--show-current"]).unwrap(),
+        "feat/login"
+    );
+    assert!(
+        !exists(&root.join(repo::WORKTREE_ROOT)),
+        "a worktree was made"
+    );
+    assert_eq!(
+        m.result,
+        Outcome {
+            action: Action::Jump,
+            arg: r.path()
+        }
+    );
+}
+
+#[test]
 fn busy_spinner() {
     let root = TempDir::new();
     let (mut m, _) = pr_model(&root);

@@ -139,6 +139,15 @@ impl Model {
                         .parse()
                         .map_err(|_| err!("{:?} is not a pull request", a.arg))?;
                     let r = under_root(&tree, &a.repo_at)?;
+                    // A local branch of the pull request's name that no
+                    // worktree has is the user's own checkout of it: the
+                    // repository switches to it instead of growing a second
+                    // worktree. from is empty for a fork, whose head is not a
+                    // local branch of that name.
+                    if !a.from.is_empty() && repo::branch_exists(&a.repo_at, &a.from) {
+                        repo::git_in(&a.repo_at, &["switch", &a.from])?;
+                        return Ok((a.repo_at.clone(), a.arg.clone()));
+                    }
                     let root = paths::join(&r.root, repo::WORKTREE_ROOT);
                     repo::check_out_pull_request_in(&root, &gh, &a.repo_at, &a.dir, n)?;
                     Ok((a.dir.clone(), a.arg.clone()))
