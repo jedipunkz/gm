@@ -190,6 +190,11 @@ impl Model {
                     mode: self.mode,
                     repo_at: self.repo_at.clone(),
                     arg: it.pr.number.to_string(),
+                    from: if it.pr.fork {
+                        String::new()
+                    } else {
+                        it.pr.branch.clone()
+                    },
                     dir,
                     ..Default::default()
                 },
